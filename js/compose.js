@@ -93,10 +93,42 @@ export async function renderScene(sceneId, fig, passenger) {
   const [bg, fg] = await Promise.all([loadImage(S.layers.background), loadImage(S.layers.foreground)]);
   ctx.drawImage(bg, 0, 0, c.width, c.height);
   const L = layoutFigure(fig, S.person.refHeightPx, { x: fig.footX, y: S.person.footY });
-  await drawFigure(ctx, fig, L, { shadow: S.shadow });
+  const graded = { ...fig, head: fig.head && S.grade ? gradeHead(fig.head, S.grade) : fig.head };
+  await drawFigure(ctx, graded, L, { shadow: S.shadow });
   if (fg) ctx.drawImage(fg, 0, 0, c.width, c.height);
   drawCaption(ctx, S, passenger, fig);
+  if (S.grade && S.grade.grain) addGrain(ctx, c.width, c.height, S.grade.grain);
   return c;
+}
+
+// 讓室內自拍的頭部接近場景光線：把亮度往目標值拉一半，再加上場景色溫
+function gradeHead(head, g) {
+  const c = document.createElement('canvas');
+  c.width = head.width; c.height = head.height;
+  const x = c.getContext('2d');
+  x.drawImage(head, 0, 0);
+  const img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+  let sum = 0, n = 0;
+  for (let i = 0; i < d.length; i += 16) if (d[i + 3] > 200) { sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; n++; }
+  const mean = n ? sum / n / 255 : g.luma;
+  const k = Math.min(1.35, Math.max(0.75, 1 + (g.luma / mean - 1) * 0.5));
+  const [wr, wg, wb] = g.tint;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    d[i] = Math.min(255, d[i] * k * wr); d[i + 1] = Math.min(255, d[i + 1] * k * wg); d[i + 2] = Math.min(255, d[i + 2] * k * wb);
+  }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+
+// 整張照片加一層細微顆粒，讓插畫、照片與自拍質感比較一致
+function addGrain(ctx, w, h, amount) {
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = (Math.random() - 0.5) * amount;
+    d[i] += r; d[i + 1] += r; d[i + 2] += r;
+  }
+  ctx.putImageData(img, 0, 0);
 }
 
 const FONT = '"Barlow Condensed", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';

@@ -96,6 +96,8 @@ export const CONFIG = {
         poses: ['stand', 'wave']
       },
       shadow: { opacity: 0.32, offsetX: 26, squash: 0.16 },
+      // 頭部調色：luma 為目標亮度（0–1），tint 為 RGB 色溫倍率；grain 為整張照片的顆粒強度
+      grade: { luma: 0.62, tint: [1.06, 1.0, 0.9], grain: 10 },
       caption: { line1: 'GIZA, EGYPT', line2: '2027 開局順利' }
     }
   },

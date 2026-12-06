@@ -5,31 +5,67 @@
 import { CONFIG } from './config.js';
 
 const BASE = new URL('../vendor/', import.meta.url).href;
+const MODEL_URL = BASE + 'models/selfie_multiclass_256x256.tflite';
 let segmenterPromise = null;
 
+// 載入狀態，供畫面顯示下載進度與失敗原因
+export const segStatus = { state: 'idle', loaded: 0, total: 16371837, error: '', onprogress: null };
+
+// 自己下載模型，才能顯示進度（約 16 MB）；執行檔另約 15 MB 由 MediaPipe 載入
+async function fetchModel() {
+  const res = await fetch(MODEL_URL);
+  if (!res.ok) throw new Error('模型下載失敗 HTTP ' + res.status);
+  const total = +res.headers.get('content-length') || segStatus.total;
+  segStatus.total = total;
+  if (!res.body || !res.body.getReader) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader(), chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    segStatus.loaded = got;
+    segStatus.onprogress && segStatus.onprogress(got, total);
+  }
+  const buf = new Uint8Array(got);
+  let o = 0;
+  for (const c of chunks) { buf.set(c, o); o += c.length; }
+  return buf;
+}
+
+// 一律使用 CPU 運算：iPhone Safari 的 GPU（WebGL）模式在部分機型會卡住或回傳空結果，
+// 256x256 的小模型用 CPU 跑一張照片也只要零點幾秒。
 export function preloadSegmenter() {
   if (!segmenterPromise) {
+    segStatus.state = 'loading'; segStatus.error = '';
     segmenterPromise = (async () => {
-      const { FilesetResolver, ImageSegmenter } = await import('../vendor/mediapipe/vision_bundle.mjs');
+      const [{ FilesetResolver, ImageSegmenter }, model] = await Promise.all([
+        import('../vendor/mediapipe/vision_bundle.mjs'),
+        fetchModel()
+      ]);
       const fileset = await FilesetResolver.forVisionTasks(BASE + 'mediapipe/wasm');
-      const make = delegate => ImageSegmenter.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: BASE + 'models/selfie_multiclass_256x256.tflite', delegate },
+      const seg = await ImageSegmenter.createFromOptions(fileset, {
+        baseOptions: { modelAssetBuffer: model, delegate: 'CPU' },
         runningMode: 'IMAGE',
         outputCategoryMask: false,
         outputConfidenceMasks: true
       });
-      try { return await make('GPU'); } catch { return await make('CPU'); }
+      segStatus.state = 'ready';
+      return seg;
     })();
-    segmenterPromise.catch(() => { segmenterPromise = null; });
+    segmenterPromise.catch(e => {
+      segStatus.state = 'error'; segStatus.error = String(e && e.message || e).slice(0, 120);
+      segmenterPromise = null;
+    });
   }
   return segmenterPromise;
 }
 
-// 回傳 { mask: canvas(與原圖同尺寸，alpha=頭部), face: {cx, w, chinY, top} } 或 null（失敗）
-export async function segmentHead(srcCanvas, timeoutMs = 25000) {
+// 回傳 { mask: canvas(與原圖同尺寸，alpha=頭部), face: {...} }；找不到臉回傳 null；其他錯誤會丟出例外
+export async function segmentHead(srcCanvas, timeoutMs = 120000) {
   const seg = await Promise.race([
     preloadSegmenter(),
-    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), timeoutMs))
+    new Promise((_, rej) => setTimeout(() => rej(new Error('去背模型載入逾時')), timeoutMs))
   ]);
   // 縮小到長邊 640 做分割，速度快很多，結果再放大回原尺寸
   const W = srcCanvas.width, H = srcCanvas.height;
@@ -41,7 +77,7 @@ export async function segmentHead(srcCanvas, timeoutMs = 25000) {
 
   const res = seg.segment(small);
   const masks = res.confidenceMasks;
-  if (!masks || masks.length < 6) { res.close && res.close(); return null; }
+  if (!masks || masks.length < 6) { res.close && res.close(); throw new Error('模型沒有回傳結果（' + (masks ? masks.length : 0) + '）'); }
   const mw = masks[0].width, mh = masks[0].height;
   const hair = masks[1].getAsFloat32Array();
   const skin = masks[2].getAsFloat32Array();
@@ -54,7 +90,7 @@ export async function segmentHead(srcCanvas, timeoutMs = 25000) {
   for (let i = 0; i < mw * mh; i++) if (!fm[i]) face[i] = Math.min(face[i], 0.3);
   let n = 0, sx0 = 0, sy0 = 0;
   for (let i = 0; i < mw * mh; i++) if (fm[i]) { n++; sx0 += i % mw; sy0 += (i / mw) | 0; }
-  if (n < mw * mh * 0.004) { res.close && res.close(); return null; }   // 找不到臉
+  if (n < mw * mh * 0.004) { res.close && res.close(); return null; }   // 找不到臉（例如太暗、側臉、臉太小）
   const cx = sx0 / n, cy = sy0 / n;
   let m20 = 0, m02 = 0, m11 = 0;
   for (let i = 0; i < mw * mh; i++) if (fm[i]) {

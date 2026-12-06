@@ -2,7 +2,7 @@
 import { CONFIG } from './config.js';
 import { findPassenger } from './passengers.js';
 import { startCamera, stopCamera, capture, loadFile, downscale, cameraSupported } from './camera.js';
-import { preloadSegmenter, segmentHead } from './segment.js';
+import { preloadSegmenter, segmentHead, segStatus } from './segment.js';
 import { HeadEditor, clamp } from './head.js';
 import { renderPreview, renderScene, preloadBody } from './compose.js';
 import { exportImage } from './export.js';
@@ -71,7 +71,7 @@ function fillCheckin() {
   $$('[data-t="airline"]').forEach(e => e.textContent = CONFIG.brand.airline.zh);
   document.title = CONFIG.brand.agency.zh;
 }
-enter.consent = () => { preloadSegmenter().catch(() => {}); };   // 先在背景下載去背模型
+enter.consent = () => {};
 
 // ---------- STEP 02 相機 ----------
 let hintTimer = null;
@@ -127,16 +127,22 @@ $('#shutter').addEventListener('click', async () => {
 
 async function processPhoto(src, guide) {
   state.src = src; state.guide = guide;
-  busy('正在辨識頭部輪廓……');
-  let seg = null;
-  try { seg = await segmentHead(src); } catch (e) { console.warn('自動去背失敗', e); }
+  const pct = () => segStatus.state === 'loading'
+    ? `首次使用，正在下載去背模型 ${Math.min(99, Math.round(segStatus.loaded / segStatus.total * 100))}%（約 31 MB）`
+    : '正在辨識頭部輪廓……';
+  busy(pct());
+  segStatus.onprogress = () => { if (!$('#busy').hidden) busy(pct()); };
+  let seg = null, why = '';
+  try { seg = await segmentHead(src); if (!seg) why = '照片中找不到清楚的正臉'; }
+  catch (e) { why = String(e && e.message || e).slice(0, 120); console.warn('自動去背失敗', e); }
+  segStatus.onprogress = null;
   state.seg = seg;
   busy(null);
   editor.load(src, seg, guide);
   $('#head-title').textContent = seg ? '請確認頭部範圍' : '請把頭放進橢圓框內';
   $('#head-msg').textContent = seg
     ? '已自動去背並保留髮型。若頭髮被切掉，可改用橢圓裁切。'
-    : '自動去背沒有成功，已改用橢圓裁切。拖曳照片讓整顆頭（含頭髮）落在框內、下巴對齊白線。';
+    : `自動去背沒有成功（${why}），已改用橢圓裁切。拖曳照片讓整顆頭（含頭髮）落在框內、下巴對齊白線。`;
   syncHeadUI();
   show('head');
 }
@@ -323,3 +329,5 @@ $('#restart').addEventListener('click', () => {
 // ---------- 啟動 ----------
 fillCheckin();
 show('checkin', { push: false });
+// 一進站就在背景下載去背模型，等拍完照通常已經準備好
+preloadSegmenter().catch(() => {});
