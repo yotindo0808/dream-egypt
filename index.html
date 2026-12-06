@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f3a30">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>夢境入境管理處</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="bar">
+  <button class="back" id="back" aria-label="返回上一步" hidden>‹</button>
+  <div class="agency"><b data-t="agency-zh">夢境入境管理處</b><small data-t="agency-en">Bureau of Dream Immigration</small></div>
+  <div class="stepno" id="stepno" aria-live="polite"></div>
+  <div class="progress" aria-hidden="true"><i id="progress"></i></div>
+</header>
+
+<main>
+  <!-- STEP 01 報到 -->
+  <section class="screen" data-screen="checkin" data-step="1">
+    <p class="kicker">旅客報到 Check-in</p>
+    <h1><span id="p-name">旅客</span>，您好</h1>
+    <article class="pass" aria-label="登機證">
+      <div class="pass-top"><span data-t="airline">自討苦吃航空</span><span class="code" id="f-no">SI 2027</span></div>
+      <div class="route">
+        <div><b id="f-from">TPE</b><small id="f-fromcity">台北</small></div>
+        <div class="plane" aria-hidden="true">✈</div>
+        <div><b id="f-to">CAI</b><small id="f-tocity">開羅 CAIRO</small></div>
+      </div>
+      <dl class="grid">
+        <div><dt>旅客</dt><dd id="p-en">旅客</dd></div>
+        <div><dt>座位</dt><dd id="p-seat">27A</dd></div>
+        <div><dt>日期</dt><dd id="f-date">2026.12.25</dd></div>
+        <div><dt>登機門</dt><dd id="f-gate">D27</dd></div>
+        <div class="wide"><dt>目的地</dt><dd>埃及 EGYPT</dd></div>
+        <div class="wide"><dt>入境目的</dt><dd class="hl" id="f-purpose">自討苦吃</dd></div>
+      </dl>
+    </article>
+    <button class="btn primary" data-go="consent">開始入境審查</button>
+    <p class="fine" data-t="disclaimer"></p>
+  </section>
+
+  <!-- STEP 02 影像採集：說明 -->
+  <section class="screen" data-screen="consent" data-step="2">
+    <p class="kicker">旅客影像採集 Photo capture</p>
+    <h1>拍照前請先閱讀</h1>
+    <ul class="notes">
+      <li>照片只用來做你的旅行角色，<b>全程在這支手機上處理，不會上傳</b>。</li>
+      <li>本系統不做身分驗證，也不做任何生物特徵辨識。</li>
+      <li>關掉網頁，照片就跟著消失。</li>
+    </ul>
+    <button class="btn primary" id="cam-start">開啟前置相機</button>
+    <label class="btn ghost file">上傳既有照片<input type="file" accept="image/*" id="file-upload"></label>
+  </section>
+
+  <!-- STEP 02 影像採集：相機 -->
+  <section class="screen cam-screen" data-screen="camera" data-step="2">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted></video>
+      <div class="guide" id="guide"><i class="scan"></i></div>
+      <p class="hint" id="cam-hint">請將頭部置於指定範圍內。</p>
+    </div>
+    <div class="cam-err" id="cam-err" hidden>
+      <p id="cam-err-msg"></p>
+      <label class="btn primary file">用手機相機拍一張<input type="file" accept="image/*" capture="user" id="file-capture"></label>
+      <label class="btn ghost file">上傳既有照片<input type="file" accept="image/*" id="file-upload2"></label>
+    </div>
+    <div class="cam-actions" id="cam-actions">
+      <label class="btn ghost small file">上傳<input type="file" accept="image/*" id="file-upload3"></label>
+      <button class="shutter" id="shutter" aria-label="拍攝"></button>
+      <span class="small-spacer"></span>
+    </div>
+  </section>
+
+  <!-- STEP 02 影像採集：頭部調整 -->
+  <section class="screen" data-screen="head" data-step="2">
+    <p class="kicker">頭部影像處理 Head processing</p>
+    <h1 id="head-title">請確認頭部範圍</h1>
+    <p class="sub" id="head-msg"></p>
+    <div class="editor"><canvas id="head-cv"></canvas></div>
+    <p class="fine center">單指拖曳移動，雙指縮放或旋轉</p>
+    <div class="seg" role="radiogroup" aria-label="裁切方式">
+      <button role="radio" data-mode="auto" id="mode-auto">自動去背</button>
+      <button role="radio" data-mode="oval" id="mode-oval">橢圓裁切</button>
+    </div>
+    <div class="sliders">
+      <label>大小<input type="range" id="h-scale" min="-1" max="1" step="0.01" value="0"></label>
+      <label>旋轉<input type="range" id="h-rot" min="-45" max="45" step="0.5" value="0"></label>
+    </div>
+    <div class="row">
+      <button class="btn ghost small" id="h-flip">左右翻轉</button>
+      <button class="btn ghost small" id="h-reset">重設</button>
+      <button class="btn ghost small" id="h-retake">重新拍攝</button>
+    </div>
+    <button class="btn primary" id="h-ok">使用這張</button>
+  </section>
+
+  <!-- STEP 03 基本資料 -->
+  <section class="screen" data-screen="form" data-step="3">
+    <p class="kicker">旅客基本資料 Arrival card</p>
+    <h1>入境申報表</h1>
+    <form id="form" class="card form" novalidate>
+      <label class="field"><span>英文姓名 Name in English</span>
+        <input id="en-name" name="en" autocomplete="off" autocapitalize="characters" maxlength="24" required placeholder="例如 WANG XIAOMING">
+        <small>不必和護照一樣，取個喜歡的也行。</small>
+      </label>
+      <fieldset class="field"><legend>身體模板 Body</legend>
+        <div class="choice">
+          <label><input type="radio" name="gender" value="male"><span>男性</span></label>
+          <label><input type="radio" name="gender" value="female"><span>女性</span></label>
+        </div>
+      </fieldset>
+      <label class="field"><span>身高 Height</span>
+        <div class="height"><input type="range" id="h-range" min="140" max="200" step="1"><output id="h-out">170</output><span>公分</span></div>
+        <small>只用來調整人物比例，不做任何健康評估。</small>
+      </label>
+      <p class="err" id="form-err" hidden></p>
+      <button class="btn primary" type="submit">送出申報</button>
+    </form>
+  </section>
+
+  <!-- STEP 04 團服合規檢查 -->
+  <section class="screen" data-screen="uniform" data-step="4">
+    <p class="kicker">團服合規檢查 Uniform compliance</p>
+    <h1>指定團服配發中</h1>
+    <ol class="log" id="uni-log" aria-live="polite"></ol>
+    <div id="uni-body" hidden>
+      <div class="preview"><canvas id="fig-cv" width="600" height="1000"></canvas><p class="ratio" id="ratio"></p></div>
+      <p class="sub">頭的大小、位置看起來對嗎？可以在這裡微調。</p>
+      <div class="sliders">
+        <label>頭部大小<input type="range" id="f-scale" min="0.7" max="1.4" step="0.01" value="1"></label>
+        <label>頭部角度<input type="range" id="f-rot" min="-20" max="20" step="0.5" value="0"></label>
+      </div>
+      <div class="nudge" aria-label="頭部位置">
+        <button data-nudge="0,-1" aria-label="往上">↑</button>
+        <button data-nudge="-1,0" aria-label="往左">←</button>
+        <button data-nudge="0,1" aria-label="往下">↓</button>
+        <button data-nudge="1,0" aria-label="往右">→</button>
+        <button data-nudge="reset" class="txt">重設</button>
+      </div>
+      <button class="btn primary" id="uni-ok">確認，送交入境審查</button>
+    </div>
+  </section>
+
+  <!-- STEP 05 入境審查 -->
+  <section class="screen" data-screen="review" data-step="5">
+    <p class="kicker">入境審查 Immigration review</p>
+    <h1>審查進行中，請勿離開</h1>
+    <ol class="checks" id="checks"></ol>
+    <div class="meter"><i id="meter"></i></div>
+    <p class="pass-badge" id="pass-badge" hidden>PASS</p>
+  </section>
+
+  <!-- STEP 06 准予入境 -->
+  <section class="screen entry" data-screen="entry" data-step="6">
+    <div class="stamp" id="stamp">
+      <small>ADMITTED · 准予入境</small>
+      <b>CAI</b>
+      <small id="stamp-date">2027</small>
+    </div>
+    <h1 class="welcome"><span id="w-zh">歡迎來到埃及</span><span id="w-en">WELCOME TO EGYPT</span></h1>
+    <p class="sub center" id="entry-sub"></p>
+    <button class="btn primary" data-go="photo">前往吉薩金字塔</button>
+  </section>
+
+  <!-- STEP 07 紀念照 -->
+  <section class="screen" data-screen="photo" data-step="7">
+    <p class="kicker">埃及旅行紀念照 Souvenir photo</p>
+    <h1>你已抵達吉薩金字塔</h1>
+    <div class="photo"><img id="result" alt="埃及旅行紀念照"><p class="loading" id="photo-loading">沖洗照片中……</p></div>
+    <p class="fine center" id="save-hint">iPhone：長按照片，選「加入照片」即可存進相簿。</p>
+    <div class="row">
+      <button class="btn ghost small" id="regen">再拍一張</button>
+      <button class="btn ghost small" id="download">下載</button>
+      <button class="btn ghost small" id="share" hidden>分享</button>
+    </div>
+    <button class="btn link" id="restart">從頭再玩一次</button>
+  </section>
+
+  <div class="busy" id="busy" hidden><div><i class="spin"></i><p id="busy-msg">處理中……</p></div></div>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

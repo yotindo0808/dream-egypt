@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="2000" viewBox="0 0 800 2000">
+<!-- 暫代素材 PLACEHOLDER body_female_upper_wave -->
+<path d="M365 470 L435 470 L440 610 L360 610 Z" fill="#e3b48f" stroke="#2b2622" stroke-width="5"/>
+<path d="M365 560 Q400 590 435 560 L438 600 Q400 620 362 600 Z" fill="#c99673"/>
+<path d="M292 680 Q182 620 152 380 L212 372 Q232 580 322 640 Z" fill="#e3b48f" stroke="#2b2622" stroke-width="5"/>
+<ellipse cx="182" cy="345" rx="36" ry="50" fill="#e3b48f" stroke="#2b2622" stroke-width="5"/>
+<path d="M122 330 l-14 -40 M144 312 l-6 -46 M168 308 l4 -46" stroke="#2b2622" stroke-width="5" stroke-linecap="round"/>
+<path d="M514 700 Q558 900 548 1120 L488 1120 Q516 920 468 760 Z" fill="#e3b48f" stroke="#2b2622" stroke-width="5"/>
+<ellipse cx="518" cy="1140" rx="34" ry="44" fill="#e3b48f" stroke="#2b2622" stroke-width="5"/>
+<path d="M360 600 Q400 640 440 600 L508 612 Q548 640 568 800 L488 830 L504 1110 Q400 1126 296 1110 L312 830 L302 700 L222 610 L282 600 Q302 606 312 612 Z" fill="#8a1c2b" stroke="#2b2622" stroke-width="5" stroke-linejoin="round"/>
+<path d="M314 1080 Q400 1098 486 1080 L504 1110 Q400 1126 296 1110 Z" fill="#6c1421"/>
+<path d="M360 600 Q400 640 440 600" fill="none" stroke="#6c1421" stroke-width="12"/>
+<g transform="translate(472 730)" stroke="#3a1015" stroke-width="1.5"><path d="M-6 6 L-26 -4 Q-30 -10 -25 -14 Q-28 -20 -22 -23 Q-22 -29 -15 -30 Q-12 -36 -5 -35 Q0 -40 6 -37 Q11 -40 14 -35 L18 -40 Q22 -38 19 -33 L8 -4 Z" fill="#f4efe6"/><path d="M-22 -16 Q-12 -22 -2 -20 Q6 -26 14 -28 M-20 -8 Q-10 -14 0 -12" fill="none" stroke-width="1.2"/><circle cx="6" cy="8" r="14" fill="#f4efe6"/><circle cx="6" cy="8" r="10.5" fill="none" stroke-width="1.2"/><circle cx="3" cy="3" r="2.2" fill="#3a1015" stroke="none"/><circle cx="9" cy="4" r="2.2" fill="#3a1015" stroke="none"/><circle cx="6" cy="10" r="2.2" fill="#3a1015" stroke="none"/></g>
+</svg>

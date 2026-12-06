@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1920" viewBox="0 0 1440 1920">
+<!-- 暫代素材 PLACEHOLDER scene_giza_bg -->
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2d6"/><stop offset="0.7" stop-color="#cfe3ea"/><stop offset="1" stop-color="#f3e3c3"/></linearGradient><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c48f"/><stop offset="1" stop-color="#c9a066"/></linearGradient></defs>
+<rect width="1440" height="1120" fill="url(#sky)"/>
+<circle cx="1180" cy="250" r="90" fill="#fff6d8" opacity="0.9"/>
+<path d="M60 1110 L300 840 L540 1110 Z" fill="#d6b27a"/><path d="M300 840 L540 1110 L380 1110 Z" fill="#b88f58"/>
+<path d="M520 1120 L1000 470 L1480 1120 Z" fill="#dcb67c"/><path d="M1000 470 L1480 1120 L1150 1120 Z" fill="#b5884f"/>
+<path d="M180 1120 L560 640 L940 1120 Z" fill="#e0bd85"/><path d="M560 640 L940 1120 L680 1120 Z" fill="#bd9159"/>
+<path d="M963 520 L1037 520" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M929 566 L1071 566" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M895 612 L1105 612" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M861 658 L1139 658" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M827 704 L1173 704" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M793 750 L1207 750" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M759 796 L1241 796" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M725 842 L1275 842" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M692 888 L1308 888" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M658 934 L1342 934" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M624 980 L1376 980" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M590 1026 L1410 1026" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M556 1072 L1444 1072" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<path d="M522 1118 L1478 1118" stroke="#a37a45" stroke-width="2" opacity="0.35"/>
+<rect y="1100" width="1440" height="820" fill="url(#sand)"/>
+<path d="M0 1180 Q360 1140 720 1190 T1440 1170 L1440 1240 L0 1240 Z" fill="#d9b67d" opacity="0.6"/>
+<path d="M0 1420 Q420 1360 820 1430 T1440 1400" fill="none" stroke="#b98d55" stroke-width="4" opacity="0.4"/>
+<path d="M0 1600 Q500 1540 900 1610 T1440 1580" fill="none" stroke="#b98d55" stroke-width="4" opacity="0.35"/>
+<text x="720" y="1880" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#7a5a30" opacity="0.5">PLACEHOLDER 暫代場景 scene_giza_bg</text>
+</svg>
