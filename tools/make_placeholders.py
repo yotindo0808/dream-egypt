@@ -11,8 +11,8 @@ ROOT = os.path.join(os.path.dirname(__file__), '..', 'assets')
 INK = '#2b2622'
 SKIN = '#e3b48f'
 SKIN_SH = '#c99673'
-SHIRT = '#8a1c2b'      # 依團服參考照片取色的暫代值（照片受光線影響，正式色值待確認）
-SHIRT_SH = '#6c1421'
+SHIRT = '#7e1a1e'      # 團服主色：使用者確認以室內衣架照為準（2026-12-06）
+SHIRT_SH = '#5e1215'
 SW = 5                 # 線條粗細
 
 
