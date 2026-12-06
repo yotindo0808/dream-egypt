@@ -1,0 +1,23 @@
+# 《夢到我在埃及》後端：Cloudflare Workers 免費方案，不使用 R2、不需付款方式
+name = "dream-egypt-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# 允許呼叫 API 的前端網址（逗號分隔）
+ALLOWED_ORIGINS = "https://yotindo0808.github.io,http://localhost:8123"
+INITIAL_COINS = "2027"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dream-egypt-db"
+database_id = "00000000-0000-0000-0000-000000000001"   # 建立資料庫後替換
+migrations_dir = "migrations"
+
+[[d1_databases]]
+binding = "MEDIA"
+database_name = "dream-egypt-media-1"
+database_id = "00000000-0000-0000-0000-000000000002"   # 建立資料庫後替換
+migrations_dir = "media-migrations"
+
+# ADMIN_KEY 為機密，請用 `wrangler secret put ADMIN_KEY` 設定，不要寫在這裡

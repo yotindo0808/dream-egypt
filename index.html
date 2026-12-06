@@ -49,10 +49,16 @@
   <section class="screen" data-screen="consent" data-step="2">
     <p class="kicker">旅客影像採集 Photo capture</p>
     <h1>拍照前請先閱讀</h1>
-    <ul class="notes">
+    <ul class="notes" data-only="offline">
       <li>照片只用來做你的旅行角色，<b>全程在這支手機上處理，不會上傳</b>。</li>
       <li>本系統不做身分驗證，也不做任何生物特徵辨識。</li>
       <li>關掉網頁，照片就跟著消失。</li>
+    </ul>
+    <ul class="notes" data-only="online" hidden>
+      <li>去背、裁切都在這支手機上完成，<b>原始照片不會上傳</b>。</li>
+      <li>只有你在申報表勾選同意後，才會保存「裁好的頭像」，讓你換手機也能繼續玩、團員也看得到你的角色。</li>
+      <li>不想保存也沒關係，只是下次要重拍。隨時可以在夢境大廳撤回或退團，資料會全部刪除。</li>
+      <li>本系統不做身分驗證，也不做任何生物特徵辨識。</li>
     </ul>
     <button class="btn primary" id="cam-start">開啟前置相機</button>
     <label class="btn ghost file">上傳既有照片<input type="file" accept="image/*" id="file-upload"></label>
@@ -119,6 +125,9 @@
         <div class="height"><input type="range" id="h-range" min="140" max="200" step="1"><output id="h-out">170</output><span>公分</span></div>
         <small>只用來調整人物比例，不做任何健康評估。</small>
       </label>
+      <label class="agree" data-only="online" hidden><input type="checkbox" id="share-consent">
+        <span>同意保存我的頭像角色，並讓團員看到。<small>可隨時撤回；撤回後伺服器立即刪除頭像。</small></span>
+      </label>
       <p class="err" id="form-err" hidden></p>
       <button class="btn primary" type="submit">送出申報</button>
     </form>
@@ -179,7 +188,55 @@
       <button class="btn ghost small" id="download">下載</button>
       <button class="btn ghost small" id="share" hidden>分享</button>
     </div>
-    <button class="btn link" id="restart">從頭再玩一次</button>
+    <button class="btn primary" id="to-hub" data-only="online" hidden>前往夢境大廳</button>
+    <button class="btn link" id="restart" data-only="offline">從頭再玩一次</button>
+  </section>
+
+  <!-- 需要機票憑證 -->
+  <section class="screen" data-screen="locked" data-step="0">
+    <p class="kicker">旅客報到 Check-in</p>
+    <h1>請出示機票</h1>
+    <p class="sub" id="locked-msg">請用手機相機掃描紙本機票上的 QR Code，系統會自動幫你報到。</p>
+    <p class="fine">每張機票只屬於一位旅客，請不要把 QR Code 拍照分享給別人。</p>
+    <p class="fine" data-t="disclaimer"></p>
+  </section>
+
+  <!-- 夢境大廳（Phase 1 暫代版，之後換成夢境地圖） -->
+  <section class="screen" data-screen="hub" data-step="0">
+    <p class="kicker">夢境大廳 Dream lobby</p>
+    <h1><span id="hub-name">旅客</span>，歡迎回來</h1>
+    <article class="card wallet">
+      <small>夢幣餘額 DREAM COINS</small>
+      <b id="hub-coins">0</b>
+    </article>
+    <button class="btn primary" id="hub-photo">去吉薩金字塔拍紀念照</button>
+    <button class="btn ghost" id="hub-redo">重新拍攝頭像</button>
+    <h2 class="h2">同團旅客 <small id="hub-count"></small></h2>
+    <ul class="roster" id="hub-roster"></ul>
+    <p class="fine center">其他場所施工中，敬請期待。</p>
+    <details class="danger">
+      <summary>我的資料</summary>
+      <label class="agree"><input type="checkbox" id="hub-share">
+        <span>保存我的頭像並讓團員看到<small>取消勾選，伺服器會立即刪除頭像。</small></span>
+      </label>
+      <button class="btn ghost small" id="hub-logout">在這支手機登出</button>
+      <button class="btn ghost small warn" data-go="leave">退團</button>
+    </details>
+  </section>
+
+  <!-- 退團 -->
+  <section class="screen" data-screen="leave" data-step="0">
+    <p class="kicker">退團申請 Leave the group</p>
+    <h1>確定要退團嗎？</h1>
+    <ul class="notes">
+      <li>你的角色、頭像、夢幣，以及所有跟你有關的照片與紀錄都會<b>永久刪除</b>，無法復原。</li>
+      <li>你的機票會立即失效，所有手機都會登出。</li>
+      <li>其他團員只會看到「有一位團員離團」。</li>
+    </ul>
+    <label class="field"><span>請輸入你的名字「<b id="leave-name"></b>」確認</span>
+      <input id="leave-input" autocomplete="off"></label>
+    <p class="err" id="leave-err" hidden></p>
+    <button class="btn primary warn" id="leave-ok">確認退團並刪除所有資料</button>
   </section>
 
   <div class="busy" id="busy" hidden><div><i class="spin"></i><p id="busy-msg">處理中……</p></div></div>

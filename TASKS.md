@@ -76,7 +76,7 @@
 1. [ ] 部署到 HTTPS 網址，用 iPhone Safari、Android Chrome 實機跑完整流程（含相機、去背速度、長按存圖、分享）。
 2. [ ] 收到團服照片後，ChatGPT 依 DESIGN.md 製作正式身體模板與吉薩場景，替換暫代素材。
 3. [ ] 正式素材打樣後，微調頭部放大倍率、場景站位與陰影。
-4. [ ] 確認名單後生成每位旅客的 QR Code（網址建議加上 `&openExternalBrowser=1`，LINE 掃碼時會改用手機預設瀏覽器開啟，相機與存圖比較穩定）。
+4. [ ] 確認名單後，在管理頁 `admin.html` 逐一核發機票憑證，再產生 QR Code。網址格式 `https://yotindo0808.github.io/dream-egypt/?openExternalBrowser=1#k=憑證`（`?openExternalBrowser=1` 讓 LINE 掃碼時改用手機預設瀏覽器，必須放在 `#` 前面）。
 5. [ ] MVP 完成後才考慮：電子簽證、多景點、多人合照、彩蛋。
 
 ## 五、已知限制
@@ -89,6 +89,13 @@
 ---
 
 ## 六、交接紀錄
+
+### 2026-12-06｜Claude｜v3 Phase 1 後端
+
+- 新增 `worker/`：Cloudflare Worker＋兩個 D1（主資料、頭像），免費方案、不用 R2。功能有機票憑證登入、角色保存、初始夢幣 2,027（每人只發一次）、團員名冊、分享同意與撤回、退團全刪、管理端核發／重發／停用／刪除。本機測試 34 項全數通過，退團後各資料表確認歸零。
+- 前端加上線上模式（`js/api.js`）。`js/config.js` 的 `api.base` 留空時維持原本單機版，不影響現行網站；填入 Worker 網址後才啟用：掃機票報到、已入境者直接進「夢境大廳」暫代頁、從伺服器載入角色拍照、退團。
+- 新增策劃人管理頁 `admin.html`（需輸入管理金鑰才能操作）。
+- 部署交辦單：`codex/tasks/C0-deploy-backend.md`，等使用者建好 Cloudflare 帳號並同意後執行。
 
 ### 2026-12-06｜Claude
 

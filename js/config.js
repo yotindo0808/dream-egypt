@@ -3,6 +3,11 @@
 // 所有座標單位都是「素材原始像素」，規格見 DESIGN.md。
 
 export const CONFIG = {
+  // ---------- 後端 ----------
+  // 留空＝單機模式（不保存、不需要機票憑證）。部署 Worker 後填入網址，例如
+  // 'https://dream-egypt-api.<帳號>.workers.dev'
+  api: { base: '' },
+
   // ---------- 虛構機關／航空公司（暫代文案，可由 ChatGPT 改寫） ----------
   brand: {
     agency: { zh: '夢境入境管理處', en: 'Bureau of Dream Immigration' },

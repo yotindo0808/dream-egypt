@@ -557,6 +557,8 @@ assets/        map/、places/、bodies/、poses/、props/、items/、scenes/
 
 ## 十八、決定事項
 
+> **進度（2026-12-06）**：Phase 1 後端與前端線上模式已完成並通過本機測試，尚未部署。細節見 TASKS.md 交接紀錄與 `worker/README.md`。
+
 ### 18-1 已決定（2026-12-06）
 
 | 事項 | 決定 |

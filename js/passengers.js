@@ -21,7 +21,7 @@ export function findPassenger(loc = window.location) {
 }
 
 // 座位號由識別碼推算，不必另外設定
-function seatFor(code) {
+export function seatFor(code) {
   if (!code) return '00X';
   let n = 0;
   for (const c of code) n = (n * 31 + c.charCodeAt(0)) % 997;

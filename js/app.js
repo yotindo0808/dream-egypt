@@ -1,6 +1,7 @@
 // 《夢到我在埃及》主流程
 import { CONFIG } from './config.js';
-import { findPassenger } from './passengers.js';
+import { findPassenger, seatFor } from './passengers.js';
+import * as api from './api.js';
 import { startCamera, stopCamera, capture, loadFile, downscale, cameraSupported } from './camera.js';
 import { preloadSegmenter, segmentHead, segStatus } from './segment.js';
 import { HeadEditor, clamp } from './head.js';
@@ -13,7 +14,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const TOTAL_STEPS = 7;
 
-const passenger = findPassenger();
+// 線上模式：先把網址裡的機票憑證收起來，再決定旅客身分
+const ticketKey = api.online() ? api.takeKeyFromUrl() : null;
+const passenger = api.online() ? { code: '', name: '旅客', seat: '00X' } : findPassenger();
 const state = {
   screen: 'checkin', history: [],
   src: null, guide: null, seg: null,
@@ -22,7 +25,8 @@ const state = {
     pose: 'stand', lower: 'jeans', footX: 560, mirror: false, head: null, enName: '',
     adj: { dx: 0, dy: 0, scale: 1, rot: 0 }
   },
-  photoUrl: null, blob: null
+  photoUrl: null, blob: null,
+  me: null, share: false
 };
 const editor = new HeadEditor($('#head-cv'));
 
@@ -33,7 +37,7 @@ function show(name, { push = true } = {}) {
   state.screen = name;
   $$('.screen').forEach(s => s.classList.toggle('on', s.dataset.screen === name));
   const step = +$(`[data-screen="${name}"]`).dataset.step;
-  $('#stepno').textContent = `STEP ${String(step).padStart(2, '0')} / ${String(TOTAL_STEPS).padStart(2, '0')}`;
+  $('#stepno').textContent = step ? `STEP ${String(step).padStart(2, '0')} / ${String(TOTAL_STEPS).padStart(2, '0')}` : '';
   $('#progress').style.width = (step / TOTAL_STEPS * 100) + '%';
   // 審查動畫進行中不提供返回；其餘步驟都可以返回
   $('#back').hidden = !state.history.length || name === 'review';
@@ -186,6 +190,7 @@ enter.form = () => {
   Object.assign($('#h-range'), { min: lo, max: hi, value: state.fig.heightCm });
   $('#h-out').textContent = state.fig.heightCm;
   $('#form-err').hidden = true;
+  $('#share-consent').checked = state.share;
 };
 $('#h-range').addEventListener('input', e => $('#h-out').textContent = e.target.value);
 $$('input[name=gender]').forEach(r => r.addEventListener('change', () => {
@@ -202,6 +207,7 @@ $('#form').addEventListener('submit', e => {
   const f = state.fig;
   if (f.gender !== g.value) f.lower = pick(Object.keys(CONFIG.body.templates[g.value].lower));
   Object.assign(f, { enName: en, gender: g.value, heightCm: +$('#h-range').value });
+  state.share = $('#share-consent').checked;
   show('uniform');
 });
 
@@ -241,7 +247,20 @@ $$('[data-nudge]').forEach(b => b.addEventListener('click', () => {
   else { const [x, y] = b.dataset.nudge.split(',').map(Number); a.dx += x * 0.03; a.dy += y * 0.03; }
   syncFigUI(); drawFig();
 }));
-$('#uni-ok').addEventListener('click', () => { photoJob = null; show('review'); });
+$('#uni-ok').addEventListener('click', () => {
+  photoJob = null;
+  if (api.online()) saveJob = saveCharacter();   // 審查動畫進行時，同步在背景保存
+  show('review');
+});
+
+// ---------- 線上模式：保存角色 ----------
+let saveJob = null;
+async function saveCharacter() {
+  let me = await api.completeIntro(state.fig, state.share);
+  if (state.share && state.fig.head) me = await api.uploadHead(state.fig.head);
+  state.me = me;
+  return me;
+}
 
 // ---------- STEP 05 入境審查 ----------
 enter.review = async () => {
@@ -268,6 +287,13 @@ enter.entry = () => {
   $('#w-zh').textContent = CONFIG.text.welcome.zh;
   $('#w-en').textContent = CONFIG.text.welcome.en;
   $('#entry-sub').textContent = `${state.fig.enName} 旅客，停留期限：${CONFIG.flight.stay}。`;
+  if (saveJob) {
+    saveJob.then(me => {
+      $('#entry-sub').textContent += `入境禮：夢幣 ${me.coins.toLocaleString('en-US')} 枚已存入。`;
+    }).catch(e => {
+      $('#entry-sub').textContent += `（角色保存失敗：${e.message}）`;
+    });
+  }
   renderPhoto(false);   // 先在背景沖洗照片
 };
 
@@ -326,8 +352,145 @@ $('#restart').addEventListener('click', () => {
   show('checkin', { push: false });
 });
 
+// ---------- 線上模式：夢境大廳 ----------
+$('#to-hub').addEventListener('click', () => { state.history = []; show('hub', { push: false }); });
+enter.hub = async () => {
+  $('#back').hidden = true;
+  try {
+    const [me, r] = await Promise.all([api.getMe(), api.roster()]);
+    state.me = me;
+    $('#hub-name').textContent = me.traveler.displayName;
+    $('#hub-coins').textContent = me.coins.toLocaleString('en-US');
+    $('#hub-share').checked = !!(me.character && me.character.shareConsent);
+    const entered = r.travelers.filter(t => t.entered).length;
+    $('#hub-count').textContent = `已入境 ${entered} / ${r.travelers.length}`;
+    const ul = $('#hub-roster'); ul.innerHTML = '';
+    for (const t of r.travelers) {
+      const li = document.createElement('li');
+      if (t.id === r.me) li.className = 'me';
+      const face = document.createElement('div'); face.className = 'face';
+      const nm = document.createElement('b'); nm.textContent = t.displayName;
+      const st = document.createElement('small'); st.textContent = t.entered ? '已入境' : '尚未報到';
+      li.append(face, nm, st); ul.append(li);
+      if (t.character && t.character.hasHead) {
+        api.loadHead(t.character.headUrl, CONFIG.head.canvas)
+          .then(c => { face.style.backgroundImage = `url(${c.toDataURL('image/webp', 0.7)})`; })
+          .catch(() => {});
+      }
+    }
+  } catch (e) { handleApiError(e); }
+};
+// 從伺服器載入自己的角色，直接拍紀念照
+$('#hub-photo').addEventListener('click', async () => {
+  const me = state.me;
+  if (!me || !me.character || !me.character.hasHead) {
+    alertBox('伺服器上沒有你的頭像（可能當初沒有勾選保存）。請先重新拍攝頭像。');
+    return;
+  }
+  busy('從夢境倉庫調出你的角色……');
+  try {
+    const t = me.traveler, ch = me.character;
+    Object.assign(state.fig, {
+      enName: t.enName, gender: t.gender, heightCm: t.heightCm,
+      adj: { dx: 0, dy: 0, scale: 1, rot: 0, ...ch.headAdj },
+      head: await api.loadHead(ch.headUrl, CONFIG.head.canvas)
+    });
+    if (ch.outfit && CONFIG.body.templates[t.gender].lower[ch.outfit]) state.fig.lower = ch.outfit;
+    state.share = ch.shareConsent;
+    await preloadBody(t.gender);
+    photoJob = null; state.photoUrl = null;
+    busy(null);
+    show('photo');
+  } catch (e) { busy(null); handleApiError(e); }
+});
+$('#hub-redo').addEventListener('click', () => {
+  const me = state.me;
+  if (me && me.traveler.entered) {
+    const t = me.traveler;
+    Object.assign(state.fig, { enName: t.enName || '', gender: t.gender, heightCm: t.heightCm || CONFIG.body.refHeightCm });
+    state.share = !!(me.character && me.character.shareConsent);
+  }
+  uniformDone = false;
+  show('consent');
+});
+$('#hub-share').addEventListener('change', async e => {
+  const me = state.me, on = e.target.checked;
+  if (!me || !me.traveler.entered) return;
+  if (on && !(me.character && me.character.hasHead)) {
+    e.target.checked = false;
+    alertBox('要先重新拍攝頭像，才能保存給團員看。');
+    return;
+  }
+  const t = me.traveler;
+  busy(on ? '更新中……' : '刪除頭像中……');
+  try {
+    state.me = await api.updateCharacter({ enName: t.enName, gender: t.gender, heightCm: t.heightCm, adj: me.character.headAdj, lower: me.character.outfit }, on);
+    busy(null);
+    if (!on) alertBox('已刪除伺服器上的頭像。之後想拍紀念照，需要重新拍攝頭像。');
+    enter.hub();
+  } catch (err) { busy(null); e.target.checked = !on; handleApiError(err); }
+});
+$('#hub-logout').addEventListener('click', async () => {
+  busy('登出中……');
+  try { await api.logout(); } catch {}
+  busy(null);
+  lock('已登出。想再進來，請重新掃描機票上的 QR Code。');
+});
+enter.leave = () => {
+  $('#leave-name').textContent = state.me ? state.me.traveler.displayName : '';
+  $('#leave-input').value = ''; $('#leave-err').hidden = true;
+};
+$('#leave-ok').addEventListener('click', async () => {
+  busy('刪除資料中……');
+  try {
+    await api.leave($('#leave-input').value.trim());
+    busy(null);
+    lock('已退團，你的所有資料都已刪除。謝謝你一起做過這場夢。');
+  } catch (e) {
+    busy(null);
+    if (e.status === 400) { $('#leave-err').textContent = e.message; $('#leave-err').hidden = false; }
+    else handleApiError(e);
+  }
+});
+
+function lock(msg) {
+  if (msg) $('#locked-msg').textContent = msg;
+  state.history = []; state.me = null;
+  show('locked', { push: false });
+}
+function handleApiError(e) {
+  if (e.status === 401) return lock('登入已失效或機票已停用。請重新掃描機票上的 QR Code；仍無法進入請聯絡策劃人。');
+  alertBox(e.message || '夢境系統暫時故障，請稍後再試。');
+}
+
+// 線上模式開場：換發登入、讀取旅客資料，已入境的人直接進大廳
+async function startOnline() {
+  $$('[data-only="offline"]').forEach(e => e.hidden = true);
+  $$('[data-only="online"]').forEach(e => e.hidden = false);
+  busy('報到中……');
+  try {
+    if (ticketKey) await api.login(ticketKey);
+    if (!api.getToken()) { busy(null); return lock(); }
+    const me = await api.getMe();
+    state.me = me;
+    passenger.name = me.traveler.displayName;
+    passenger.seat = seatFor(me.traveler.id);
+    fillCheckin();
+    busy(null);
+    show(me.traveler.entered ? 'hub' : 'checkin', { push: false });
+  } catch (e) {
+    busy(null);
+    if (e.status === 401) lock(ticketKey ? '這張機票無法辨識，可能已經停用。請聯絡策劃人。' : null);
+    else lock(e.message);
+  }
+}
+
 // ---------- 啟動 ----------
 fillCheckin();
-show('checkin', { push: false });
+if (api.online()) startOnline();
+else show('checkin', { push: false });
+
 // 一進站就在背景下載去背模型，等拍完照通常已經準備好
 preloadSegmenter().catch(() => {});
+// 頁面開著時又掃了一張機票（只有 # 後面改變，不會重新載入）：重新報到
+window.addEventListener('hashchange', () => { if (api.online() && /(?:^#|&)k=/.test(location.hash)) location.reload(); });
