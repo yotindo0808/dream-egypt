@@ -7,14 +7,14 @@ export const CONFIG = {
   brand: {
     agency: { zh: '夢境入境管理處', en: 'Bureau of Dream Immigration' },
     airline: { zh: '自討苦吃航空', en: 'Self-Inflicted Airways' },
-    disclaimer: '本系統為聖誕禮物用之虛構互動體驗，非任何政府機關或航空公司。'
+    disclaimer: '本系統為 2027 新年禮物用之虛構互動體驗，非任何政府機關或航空公司。'
   },
 
   flight: {
     no: 'SI 2027',
     from: { code: 'TPE', city: '台北' },
     to: { code: 'CAI', city: '開羅 CAIRO' },
-    date: '2026.12.25',
+    date: '2027.01.20',
     gate: 'D27',
     boarding: '想出發的時候',
     purpose: '自討苦吃',
