@@ -37,7 +37,7 @@
   <section>
     <h2>連線設定</h2>
     <div class="row"><input id="base" placeholder="API 網址，例如 https://dream-egypt-api.xxx.workers.dev"></div>
-    <div class="row"><input id="key" type="password" placeholder="管理金鑰（ADMIN_KEY）" autocomplete="off"><button id="connect">連線</button></div>
+    <div class="row"><input id="key" type="password" placeholder="管理金鑰（ADMIN_KEY）" autocomplete="off"><button id="connect">連線</button><span id="status" class="note"></span></div>
     <p class="err" id="err" hidden></p>
   </section>
 
@@ -91,6 +91,8 @@ async function load() {
   const { travelers } = await call('/api/admin/travelers');
   $('#count').textContent = `共 ${travelers.length} 人，已入境 ${travelers.filter(t => t.entered_at).length} 人`;
   const tb = $('#list'); tb.innerHTML = '';
+  $('#status').textContent = '✓ 已連線';
+  if (!travelers.length) tb.innerHTML = '<tr><td colspan="5" class="note">已連線，目前還沒有團員。請在上面新增。</td></tr>';
   for (const t of travelers) {
     const tr = document.createElement('tr');
     const cells = [t.display_name, t.en_name || '—', t.entered_at ? t.entered_at.slice(0, 10) : '尚未', String(t.sessions)];
@@ -115,7 +117,13 @@ async function load() {
 }
 async function act(fn) {
   showErr(null);
-  try { await fn(); await load(); } catch (e) { showErr(e); }
+  $('#status').textContent = '連線中……';
+  if (!$('#base').value.trim()) { $('#status').textContent = ''; return showErr(new Error('請填寫 API 網址：https://dream-egypt-api.yotindo0808.workers.dev')); }
+  try { await fn(); await load(); }
+  catch (e) {
+    $('#status').textContent = '';
+    showErr(e instanceof TypeError ? new Error('連不上 API，請確認網址是否正確、網路是否正常。') : e);
+  }
 }
 
 $('#connect').onclick = () => {
