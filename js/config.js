@@ -6,7 +6,7 @@ export const CONFIG = {
   // ---------- 後端 ----------
   // 留空＝單機模式（不保存、不需要機票憑證）。部署 Worker 後填入網址，例如
   // 'https://dream-egypt-api.<帳號>.workers.dev'
-  api: { base: '' },
+  api: { base: 'https://dream-egypt-api.yotindo0808.workers.dev' },
 
   // ---------- 虛構機關／航空公司（暫代文案，可由 ChatGPT 改寫） ----------
   brand: {

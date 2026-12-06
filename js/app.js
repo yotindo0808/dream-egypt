@@ -16,6 +16,7 @@ const TOTAL_STEPS = 7;
 
 // 線上模式：先把網址裡的機票憑證收起來，再決定旅客身分
 const ticketKey = api.online() ? api.takeKeyFromUrl() : null;
+if (api.online() && !ticketKey && !api.getToken()) api.disable();
 const passenger = api.online() ? { code: '', name: '旅客', seat: '00X' } : findPassenger();
 const state = {
   screen: 'checkin', history: [],
@@ -493,4 +494,4 @@ else show('checkin', { push: false });
 // 一進站就在背景下載去背模型，等拍完照通常已經準備好
 preloadSegmenter().catch(() => {});
 // 頁面開著時又掃了一張機票（只有 # 後面改變，不會重新載入）：重新報到
-window.addEventListener('hashchange', () => { if (api.online() && /(?:^#|&)k=/.test(location.hash)) location.reload(); });
+window.addEventListener('hashchange', () => { if (CONFIG.api.base && /(?:^#|&)k=/.test(location.hash)) location.reload(); });

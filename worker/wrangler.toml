@@ -11,13 +11,13 @@ INITIAL_COINS = "2027"
 [[d1_databases]]
 binding = "DB"
 database_name = "dream-egypt-db"
-database_id = "00000000-0000-0000-0000-000000000001"   # 建立資料庫後替換
+database_id = "b4a126db-079b-402a-b73a-6faef876ad7f"
 migrations_dir = "migrations"
 
 [[d1_databases]]
 binding = "MEDIA"
 database_name = "dream-egypt-media-1"
-database_id = "00000000-0000-0000-0000-000000000002"   # 建立資料庫後替換
+database_id = "183f87d6-a2ed-412a-9c72-ee1f1884cdbb"
 migrations_dir = "media-migrations"
 
 # ADMIN_KEY 為機密，請用 `wrangler secret put ADMIN_KEY` 設定，不要寫在這裡

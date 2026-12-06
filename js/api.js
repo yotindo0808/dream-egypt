@@ -2,7 +2,10 @@
 import { CONFIG } from './config.js';
 
 const TOKEN_KEY = 'dream-egypt-session';
-export const online = () => !!CONFIG.api.base;
+let enabled = !!CONFIG.api.base;
+export const online = () => enabled;
+// 沒有機票憑證、也沒登入過的訪客：維持單機版（發機票前不影響現有網站）
+export const disable = () => { enabled = false; };
 
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }

@@ -95,7 +95,8 @@
 - 新增 `worker/`：Cloudflare Worker＋兩個 D1（主資料、頭像），免費方案、不用 R2。功能有機票憑證登入、角色保存、初始夢幣 2,027（每人只發一次）、團員名冊、分享同意與撤回、退團全刪、管理端核發／重發／停用／刪除。本機測試 34 項全數通過，退團後各資料表確認歸零。
 - 前端加上線上模式（`js/api.js`）。`js/config.js` 的 `api.base` 留空時維持原本單機版，不影響現行網站；填入 Worker 網址後才啟用：掃機票報到、已入境者直接進「夢境大廳」暫代頁、從伺服器載入角色拍照、退團。
 - 新增策劃人管理頁 `admin.html`（需輸入管理金鑰才能操作）。
-- 部署交辦單：`codex/tasks/C0-deploy-backend.md`，等使用者建好 Cloudflare 帳號並同意後執行。
+- 已部署（使用者既有 Cloudflare 帳號，免費方案，無付款提示）：`https://dream-egypt-api.yotindo0808.workers.dev`。管理金鑰存在使用者 MSI 的 `C:\Users\yotin\dream-egypt-admin-key.txt`，不在 repo。
+- 目前只有帶機票憑證（`#k=`）或已登入過的人進入線上模式；其他訪客維持單機版。發完機票後，如要改成「沒機票不能進」，把 `js/app.js` 開頭的 `api.disable()` 那一行拿掉即可。
 
 ### 2026-12-06｜Claude
 
