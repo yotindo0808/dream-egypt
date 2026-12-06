@@ -55,8 +55,9 @@ export const roster = () => call('/api/roster');
 export const leave = confirmName => call('/api/leave', { method: 'POST', body: { confirmName } }).then(r => (setToken(null), r));
 
 function profileOf(fig, share) {
-  return { enName: fig.enName, gender: fig.gender, heightCm: fig.heightCm, headAdj: fig.adj, outfit: fig.lower, shareConsent: share };
+  return { nickname: fig.nickname, enName: fig.enName, gender: fig.gender, heightCm: fig.heightCm, headAdj: fig.adj, outfit: fig.lower, shareConsent: share };
 }
+export const checkNickname = nickname => call('/api/nickname/check', { method: 'POST', body: { nickname } });
 export const completeIntro = (fig, share) => call('/api/intro/complete', { method: 'POST', body: profileOf(fig, share) });
 export const updateCharacter = (fig, share) => call('/api/character', { method: 'PUT', body: profileOf(fig, share) });
 

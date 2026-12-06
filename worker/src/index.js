@@ -65,6 +65,10 @@ async function route(req, env) {
   if (p === '/api/character' && m === 'PUT') return updateCharacter(req, env, me);
   if (p === '/api/character/head' && m === 'PUT') return uploadHead(req, env, me);
   if (p === '/api/roster' && m === 'GET') return roster(env, me);
+  if (p === '/api/nickname/check' && m === 'POST') {
+    await checkNickname(env, me.id, cleanNickname((await readJson(req)).nickname));
+    return json({ ok: true });
+  }
   if (p === '/api/events' && m === 'GET') return listEvents(env, url);
   if (p === '/api/notifications/read' && m === 'POST') return markRead(env, me);
   if (p === '/api/leave' && m === 'POST') return leave(req, env, me);
@@ -137,7 +141,7 @@ async function getMe(env, me) {
 
 function publicTraveler(t) {
   return {
-    id: t.id, displayName: t.display_name, enName: t.en_name, gender: t.gender,
+    id: t.id, displayName: t.display_name || null, enName: t.en_name, gender: t.gender,
     heightCm: t.height_cm, entered: !!t.entered_at, enteredAt: t.entered_at
   };
 }
@@ -153,7 +157,14 @@ function publicCharacter(ch, id) {
   };
 }
 
+function cleanNickname(v) {
+  const n = String(v || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 12);
+  if (!n) throw new HttpError(400, 'bad_profile', '請填寫暱稱');
+  return n;
+}
+
 function cleanProfile(b) {
+  const nick = cleanNickname(b.nickname);
   const en = String(b.enName || '').toUpperCase().replace(/[^A-Z .,'-]/g, '').trim().slice(0, 24);
   const gender = b.gender === 'male' || b.gender === 'female' ? b.gender : null;
   const h = Math.round(Number(b.heightCm));
@@ -163,7 +174,7 @@ function cleanProfile(b) {
   const adj = b.headAdj && typeof b.headAdj === 'object' ? b.headAdj : {};
   const num = (v, lo, hi, d) => (Number.isFinite(+v) ? Math.min(hi, Math.max(lo, +v)) : d);
   return {
-    en, gender, h,
+    nick, en, gender, h,
     adj: JSON.stringify({ dx: num(adj.dx, -1, 1, 0), dy: num(adj.dy, -1, 1, 0), scale: num(adj.scale, 0.5, 2, 1), rot: num(adj.rot, -1, 1, 0) }),
     outfit: String(b.outfit || '').replace(/[^a-z_]/g, '').slice(0, 20) || null,
     share: b.shareConsent ? 1 : 0
@@ -173,12 +184,13 @@ function cleanProfile(b) {
 // 完成入境序章：保存資料、建立角色、發放初始夢幣（每人只會發一次）
 async function completeIntro(req, env, me) {
   const p = cleanProfile(await readJson(req));
+  await checkNickname(env, me.id, p.nick);
   const t = now();
   const initial = parseInt(env.INITIAL_COINS || '2027', 10);
   const first = await env.DB.prepare('SELECT entered_at FROM travelers WHERE id = ?').bind(me.id).first();
   await env.DB.batch([
-    env.DB.prepare('UPDATE travelers SET en_name = ?, gender = ?, height_cm = ?, entered_at = COALESCE(entered_at, ?) WHERE id = ?')
-      .bind(p.en, p.gender, p.h, t, me.id),
+    env.DB.prepare('UPDATE travelers SET display_name = ?, en_name = ?, gender = ?, height_cm = ?, entered_at = COALESCE(entered_at, ?) WHERE id = ?')
+      .bind(p.nick, p.en, p.gender, p.h, t, me.id),
     env.DB.prepare(
       `INSERT INTO characters (traveler_id, head_adj, outfit, share_consent, consent_at, version, updated_at)
        VALUES (?, ?, ?, ?, ?, 1, ?)
@@ -196,16 +208,22 @@ async function completeIntro(req, env, me) {
 
 async function updateCharacter(req, env, me) {
   const p = cleanProfile(await readJson(req));
+  await checkNickname(env, me.id, p.nick);
   const t = now();
   const ch = await env.DB.prepare('SELECT traveler_id FROM characters WHERE traveler_id = ?').bind(me.id).first();
   if (!ch) throw new HttpError(409, 'no_character', '請先完成入境');
   await env.DB.batch([
-    env.DB.prepare('UPDATE travelers SET en_name = ?, gender = ?, height_cm = ? WHERE id = ?').bind(p.en, p.gender, p.h, me.id),
+    env.DB.prepare('UPDATE travelers SET display_name = ?, en_name = ?, gender = ?, height_cm = ? WHERE id = ?').bind(p.nick, p.en, p.gender, p.h, me.id),
     env.DB.prepare('UPDATE characters SET head_adj = ?, outfit = ?, share_consent = ?, consent_at = CASE WHEN ? = 1 THEN COALESCE(consent_at, ?) ELSE NULL END, version = version + 1, updated_at = ? WHERE traveler_id = ?')
       .bind(p.adj, p.outfit, p.share, p.share, t, t, me.id)
   ]);
   if (!p.share) await deleteHead(env, me.id);   // 不同意分享：伺服器不保留頭部圖
   return getMe(env, me);
+}
+
+async function checkNickname(env, id, nick) {
+  const dup = await env.DB.prepare('SELECT id FROM travelers WHERE display_name = ? AND id != ?').bind(nick, id).first();
+  if (dup) throw new HttpError(409, 'dup_nickname', '這個暱稱已經有團員用了，換一個吧');
 }
 
 // 上傳頭部圖：只有同意分享給團員時才保存
@@ -302,7 +320,7 @@ async function deleteTraveler(env, id) {
 
 async function leave(req, env, me) {
   const b = await readJson(req);
-  if (String(b.confirmName || '').trim() !== me.name) throw new HttpError(400, 'confirm', '請輸入你的顯示名稱以確認退團');
+  if (String(b.confirmName || '').trim() !== (me.name || '退團')) throw new HttpError(400, 'confirm', '輸入的文字不符，請再確認一次');
   await deleteTraveler(env, me.id);
   return json({ ok: true });
 }
@@ -311,7 +329,7 @@ async function leave(req, env, me) {
 
 async function adminList(env) {
   const rows = await env.DB.prepare(
-    `SELECT t.id, t.display_name, t.en_name, t.entered_at, t.created_at,
+    `SELECT t.id, t.label, t.display_name, t.en_name, t.entered_at, t.created_at,
             (SELECT COUNT(*) FROM credentials c WHERE c.traveler_id = t.id AND c.status = 'active') AS active_keys,
             (SELECT COUNT(*) FROM sessions s WHERE s.traveler_id = t.id) AS sessions
        FROM travelers t ORDER BY t.created_at`
@@ -328,13 +346,13 @@ async function issueKey(env, travelerId) {
 
 async function adminCreate(req, env) {
   const b = await readJson(req);
-  const name = String(b.displayName || '').trim().slice(0, 20);
-  if (!name) throw new HttpError(400, 'bad_name', '請填寫顯示名稱');
-  const dup = await env.DB.prepare('SELECT id FROM travelers WHERE display_name = ?').bind(name).first();
-  if (dup) throw new HttpError(409, 'dup_name', '已有同名團員');
+  const label = String(b.label || '').trim().slice(0, 20);
+  if (!label) throw new HttpError(400, 'bad_label', '請填寫備註名稱');
+  const dup = await env.DB.prepare('SELECT id FROM travelers WHERE label = ?').bind(label).first();
+  if (dup) throw new HttpError(409, 'dup_label', '已經有相同備註的團員');
   const id = newId('trv');
-  await env.DB.prepare('INSERT INTO travelers (id, display_name, created_at) VALUES (?, ?, ?)').bind(id, name, now()).run();
-  return json({ id, displayName: name, key: await issueKey(env, id) });
+  await env.DB.prepare("INSERT INTO travelers (id, label, display_name, created_at) VALUES (?, ?, '', ?)").bind(id, label, now()).run();
+  return json({ id, label, key: await issueKey(env, id) });
 }
 
 // 重新核發：舊憑證全部停用、相關裝置登出，再發一組新的

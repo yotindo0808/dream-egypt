@@ -23,7 +23,7 @@ const state = {
   src: null, guide: null, seg: null,
   fig: {
     gender: null, heightCm: CONFIG.body.refHeightCm,
-    pose: 'stand', lower: 'jeans', footX: 560, mirror: false, head: null, enName: '',
+    pose: 'stand', lower: 'jeans', footX: 560, mirror: false, head: null, enName: '', nickname: '',
     adj: { dx: 0, dy: 0, scale: 1, rot: 0 }
   },
   photoUrl: null, blob: null,
@@ -186,6 +186,7 @@ $('#h-ok').addEventListener('click', () => {
 // ---------- STEP 03 申報表 ----------
 enter.form = () => {
   $('#en-name').value = state.fig.enName;
+  $('#nickname').value = state.fig.nickname;
   $$('input[name=gender]').forEach(r => r.checked = r.value === state.fig.gender);
   const [lo, hi] = CONFIG.body.heightRange;
   Object.assign($('#h-range'), { min: lo, max: hi, value: state.fig.heightCm });
@@ -198,13 +199,20 @@ $$('input[name=gender]').forEach(r => r.addEventListener('change', () => {
   const h = CONFIG.body.defaultHeight[r.value];
   $('#h-range').value = h; $('#h-out').textContent = h;
 }));
-$('#form').addEventListener('submit', e => {
+$('#form').addEventListener('submit', async e => {
   e.preventDefault();
+  const nick = $('#nickname').value.trim();
   const en = $('#en-name').value.trim().toUpperCase().replace(/[^A-Z .,'-]/g, '');
   const g = $('input[name=gender]:checked');
-  const err = !en ? '請填寫英文姓名（只接受英文字母）。' : !g ? '請選擇身體模板。' : '';
+  let err = api.online() && !nick ? '請填寫暱稱。' : !en ? '請填寫英文姓名（只接受英文字母）。' : !g ? '請選擇身體模板。' : '';
+  if (!err && api.online()) {
+    busy('核對旅客資料……');
+    try { await api.checkNickname(nick); } catch (x) { err = x.message; }
+    busy(null);
+  }
   $('#form-err').textContent = err; $('#form-err').hidden = !err;
   if (err) return;
+  if (api.online()) { state.fig.nickname = nick; passenger.name = nick; }
   const f = state.fig;
   if (f.gender !== g.value) f.lower = pick(Object.keys(CONFIG.body.templates[g.value].lower));
   Object.assign(f, { enName: en, gender: g.value, heightCm: +$('#h-range').value });
@@ -360,7 +368,7 @@ enter.hub = async () => {
   try {
     const [me, r] = await Promise.all([api.getMe(), api.roster()]);
     state.me = me;
-    $('#hub-name').textContent = me.traveler.displayName;
+    $('#hub-name').textContent = me.traveler.displayName || '旅客';
     $('#hub-coins').textContent = me.coins.toLocaleString('en-US');
     $('#hub-share').checked = !!(me.character && me.character.shareConsent);
     const entered = r.travelers.filter(t => t.entered).length;
@@ -370,7 +378,7 @@ enter.hub = async () => {
       const li = document.createElement('li');
       if (t.id === r.me) li.className = 'me';
       const face = document.createElement('div'); face.className = 'face';
-      const nm = document.createElement('b'); nm.textContent = t.displayName;
+      const nm = document.createElement('b'); nm.textContent = t.displayName || '新旅客';
       const st = document.createElement('small'); st.textContent = t.entered ? '已入境' : '尚未報到';
       li.append(face, nm, st); ul.append(li);
       if (t.character && t.character.hasHead) {
@@ -392,7 +400,7 @@ $('#hub-photo').addEventListener('click', async () => {
   try {
     const t = me.traveler, ch = me.character;
     Object.assign(state.fig, {
-      enName: t.enName, gender: t.gender, heightCm: t.heightCm,
+      nickname: t.displayName || '', enName: t.enName, gender: t.gender, heightCm: t.heightCm,
       adj: { dx: 0, dy: 0, scale: 1, rot: 0, ...ch.headAdj },
       head: await api.loadHead(ch.headUrl, CONFIG.head.canvas)
     });
@@ -408,7 +416,7 @@ $('#hub-redo').addEventListener('click', () => {
   const me = state.me;
   if (me && me.traveler.entered) {
     const t = me.traveler;
-    Object.assign(state.fig, { enName: t.enName || '', gender: t.gender, heightCm: t.heightCm || CONFIG.body.refHeightCm });
+    Object.assign(state.fig, { nickname: t.displayName || '', enName: t.enName || '', gender: t.gender, heightCm: t.heightCm || CONFIG.body.refHeightCm });
     state.share = !!(me.character && me.character.shareConsent);
   }
   uniformDone = false;
@@ -425,7 +433,7 @@ $('#hub-share').addEventListener('change', async e => {
   const t = me.traveler;
   busy(on ? '更新中……' : '刪除頭像中……');
   try {
-    state.me = await api.updateCharacter({ enName: t.enName, gender: t.gender, heightCm: t.heightCm, adj: me.character.headAdj, lower: me.character.outfit }, on);
+    state.me = await api.updateCharacter({ nickname: t.displayName, enName: t.enName, gender: t.gender, heightCm: t.heightCm, adj: me.character.headAdj, lower: me.character.outfit }, on);
     busy(null);
     if (!on) alertBox('已刪除伺服器上的頭像。之後想拍紀念照，需要重新拍攝頭像。');
     enter.hub();
@@ -438,7 +446,7 @@ $('#hub-logout').addEventListener('click', async () => {
   lock('已登出。想再進來，請重新掃描機票上的 QR Code。');
 });
 enter.leave = () => {
-  $('#leave-name').textContent = state.me ? state.me.traveler.displayName : '';
+  $('#leave-name').textContent = (state.me && state.me.traveler.displayName) || '退團';
   $('#leave-input').value = ''; $('#leave-err').hidden = true;
 };
 $('#leave-ok').addEventListener('click', async () => {
@@ -474,7 +482,8 @@ async function startOnline() {
     if (!api.getToken()) { busy(null); return lock(); }
     const me = await api.getMe();
     state.me = me;
-    passenger.name = me.traveler.displayName;
+    passenger.name = me.traveler.displayName || '旅客';
+    state.fig.nickname = me.traveler.displayName || '';
     passenger.seat = seatFor(me.traveler.id);
     fillCheckin();
     busy(null);

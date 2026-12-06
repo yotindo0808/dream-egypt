@@ -124,6 +124,7 @@ input[type=range] { width: 100%; height: 44px; accent-color: var(--green); }
 .field { display: grid; gap: 6px; border: 0; margin: 0; padding: 0; }
 .field > span, legend { font-weight: 700; padding: 0; }
 .field small { color: var(--muted); font-size: 13px; }
+#nickname { min-height: 50px; font-size: 18px; padding: 0 14px; border-radius: 10px; border: 2px solid #cfc3ad; background: var(--paper); }
 .field input:not([type]), .field input[name=en] { min-height: 50px; font-size: 18px; padding: 0 14px; border-radius: 10px; border: 2px solid #cfc3ad; background: var(--paper); text-transform: uppercase; font-family: var(--cond); letter-spacing: .04em; }
 .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .choice label { position: relative; }

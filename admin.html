@@ -51,13 +51,14 @@
 
   <section>
     <h2>新增團員</h2>
-    <div class="row"><input id="new-name" maxlength="20" placeholder="顯示名稱（暱稱即可，不要用全名）"><button id="add">新增並核發機票</button></div>
+    <p class="note">備註只有你在這裡看得到，用來辨識哪張機票給了誰。朋友的暱稱由他們報到時自己填。</p>
+    <div class="row"><input id="new-name" maxlength="20" placeholder="備註，例如「小明」或「團員 1」"><button id="add">新增並核發機票</button></div>
   </section>
 
   <section>
     <h2>團員名單 <small id="count" class="note"></small></h2>
     <table>
-      <thead><tr><th>名稱</th><th>英文名</th><th>入境</th><th class="num">裝置</th><th>操作</th></tr></thead>
+      <thead><tr><th>備註</th><th>暱稱</th><th>入境</th><th class="num">裝置</th><th>操作</th></tr></thead>
       <tbody id="list"><tr><td colspan="5" class="note">請先連線。</td></tr></tbody>
     </table>
     <p class="note">「重發」會停用舊機票並讓所有裝置登出，角色與夢幣保留；「停用」只停用機票；「刪除」等同代替團員退團，所有資料永久刪除。</p>
@@ -96,22 +97,22 @@ async function load() {
   if (!travelers.length) tb.innerHTML = '<tr><td colspan="5" class="note">已連線，目前還沒有團員。請在上面新增。</td></tr>';
   for (const t of travelers) {
     const tr = document.createElement('tr');
-    const cells = [t.display_name, t.en_name || '—', t.entered_at ? t.entered_at.slice(0, 10) : '尚未', String(t.sessions)];
+    const cells = [t.label || '—', t.display_name || '（尚未填寫）', t.entered_at ? t.entered_at.slice(0, 10) : '尚未', String(t.sessions)];
     cells.forEach((v, i) => { const td = document.createElement('td'); td.textContent = v; if (i === 3) td.className = 'num'; tr.append(td); });
     const td = document.createElement('td'); const row = document.createElement('div'); row.className = 'row';
     const btn = (label, cls, fn) => { const b = document.createElement('button'); b.textContent = label; b.className = cls; b.onclick = fn; row.append(b); };
     if (!t.active_keys) { const s = document.createElement('span'); s.className = 'note'; s.textContent = '機票已停用'; row.append(s); }
     btn('重發', 'ghost', () => act(async () => {
-      if (!confirm(`重發「${t.display_name}」的機票？舊機票立即失效。`)) return;
+      if (!confirm(`重發「${t.label}」的機票？舊機票立即失效。`)) return;
       const r = await call(`/api/admin/travelers/${t.id}/reissue`, 'POST');
-      showKey(`「${t.display_name}」的新機票`, r.key);
+      showKey(`「${t.label}」的新機票`, r.key);
     }));
     if (t.active_keys) btn('停用', 'ghost', () => act(async () => {
-      if (confirm(`停用「${t.display_name}」的機票？所有裝置會登出。`)) await call(`/api/admin/travelers/${t.id}/revoke`, 'POST');
+      if (confirm(`停用「${t.label}」的機票？所有裝置會登出。`)) await call(`/api/admin/travelers/${t.id}/revoke`, 'POST');
     }));
     btn('刪除', 'warn', () => act(async () => {
-      const typed = prompt(`永久刪除「${t.display_name}」的所有資料（含照片），無法復原。\n請輸入名稱確認：`);
-      if (typed === t.display_name) await call(`/api/admin/travelers/${t.id}`, 'DELETE');
+      const typed = prompt(`永久刪除「${t.label}」的所有資料（含照片），無法復原。\n請輸入名稱確認：`);
+      if (typed === t.label) await call(`/api/admin/travelers/${t.id}`, 'DELETE');
     }));
     td.append(row); tr.append(td); tb.append(tr);
   }
@@ -134,10 +135,10 @@ $('#connect').onclick = () => {
 };
 $('#add').onclick = () => act(async () => {
   const name = $('#new-name').value.trim();
-  if (!name) throw new Error('請填寫顯示名稱');
-  const r = await call('/api/admin/travelers', 'POST', { displayName: name });
+  if (!name) throw new Error('請填寫備註');
+  const r = await call('/api/admin/travelers', 'POST', { label: name });
   $('#new-name').value = '';
-  showKey(`「${r.displayName}」的機票`, r.key);
+  showKey(`「${r.label}」的機票`, r.key);
 });
 $('#copy').onclick = async () => {
   await navigator.clipboard.writeText($('#issued-link').textContent);

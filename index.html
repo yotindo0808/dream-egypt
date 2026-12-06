@@ -111,6 +111,10 @@
     <p class="kicker">旅客基本資料 Arrival card</p>
     <h1>入境申報表</h1>
     <form id="form" class="card form" novalidate>
+      <label class="field" data-only="online" hidden><span>暱稱 Nickname</span>
+        <input id="nickname" name="nick" autocomplete="off" maxlength="12" placeholder="團員之間怎麼叫你">
+        <small>會顯示在團員名單上，之後可以改。</small>
+      </label>
       <label class="field"><span>英文姓名 Name in English</span>
         <input id="en-name" name="en" autocomplete="off" autocapitalize="characters" maxlength="24" required placeholder="例如 WANG XIAOMING">
         <small>不必和護照一樣，取個喜歡的也行。</small>
@@ -233,7 +237,7 @@
       <li>你的機票會立即失效，所有手機都會登出。</li>
       <li>其他團員只會看到「有一位團員離團」。</li>
     </ul>
-    <label class="field"><span>請輸入你的名字「<b id="leave-name"></b>」確認</span>
+    <label class="field"><span>請輸入「<b id="leave-name"></b>」確認</span>
       <input id="leave-input" autocomplete="off"></label>
     <p class="err" id="leave-err" hidden></p>
     <button class="btn primary warn" id="leave-ok">確認退團並刪除所有資料</button>

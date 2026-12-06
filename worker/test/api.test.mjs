@@ -21,7 +21,7 @@ async function call(path, { method = 'GET', token, admin, body, raw, type } = {}
   return { status: res.status, data, headers: res.headers };
 }
 
-const profile = { enName: 'Test A', gender: 'female', heightCm: 162, headAdj: { scale: 1.1 }, outfit: 'skirt', shareConsent: true };
+const profile = { nickname: `阿甲${Date.now() % 100000}`, enName: 'Test A', gender: 'female', heightCm: 162, headAdj: { scale: 1.1 }, outfit: 'skirt', shareConsent: true };
 // 1×1 透明 PNG
 const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='), c => c.charCodeAt(0));
 
@@ -30,10 +30,10 @@ console.log('管理權限');
 ok((await call('/api/admin/travelers')).status === 401, '沒有管理金鑰會被拒絕');
 ok((await call('/api/admin/travelers', { admin: 'wrong' })).status === 401, '管理金鑰錯誤會被拒絕');
 
-const A = (await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { displayName: `甲${tag}` } })).data;
-const B = (await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { displayName: `乙${tag}` } })).data;
+const A = (await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { label: `甲${tag}` } })).data;
+const B = (await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { label: `乙${tag}` } })).data;
 ok(A.key && A.key.length === 26, '新增團員時回傳 26 字元憑證');
-ok((await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { displayName: `甲${tag}` } })).status === 409, '同名團員不能重複建立');
+ok((await call('/api/admin/travelers', { method: 'POST', admin: ADMIN, body: { label: `甲${tag}` } })).status === 409, '備註名稱不能重複');
 
 console.log('登入');
 ok((await call('/api/me')).status === 401, '沒登入讀不到資料');
@@ -42,13 +42,15 @@ const loginA = await call('/api/login', { method: 'POST', body: { key: A.key.toL
 ok(loginA.status === 200 && loginA.data.token, '憑證不分大小寫、可含分隔符號');
 const tA = loginA.data.token;
 let me = (await call('/api/me', { token: tA })).data;
-ok(me.traveler.displayName === `甲${tag}` && !me.traveler.entered && me.coins === 0, '首次登入：尚未入境、夢幣 0');
+ok(me.traveler.displayName === null && !me.traveler.entered && me.coins === 0, '首次登入：沒有暱稱、尚未入境、夢幣 0（備註名稱不外露）');
 
 console.log('入境與夢幣');
 ok((await call('/api/intro/complete', { method: 'POST', token: tA, body: { ...profile, heightCm: 300 } })).status === 400, '身高超出範圍會被拒絕');
+ok((await call('/api/intro/complete', { method: 'POST', token: tA, body: { ...profile, nickname: '  ' } })).status === 400, '暱稱必填');
 me = (await call('/api/intro/complete', { method: 'POST', token: tA, body: profile })).data;
 ok(me.traveler.entered && me.coins === 2027, '完成入境後拿到 2,027 夢幣');
 ok(me.traveler.enName === 'TEST A', '英文姓名轉成大寫');
+ok(me.traveler.displayName === profile.nickname, '暱稱由旅客自己填寫');
 await call('/api/intro/complete', { method: 'POST', token: tA, body: profile });
 const tA2 = (await call('/api/login', { method: 'POST', body: { key: A.key } })).data.token;
 me = (await call('/api/intro/complete', { method: 'POST', token: tA2, body: profile })).data;
@@ -63,7 +65,10 @@ const headByB = await call(`/api/heads/${A.id}`, { token: tB });
 ok(headByB.status === 200 && headByB.data.length === PNG.length, '其他團員可以讀取已同意分享的頭部圖');
 ok((await call(`/api/heads/${A.id}`)).status === 401, '沒登入讀不到頭部圖');
 
-await call('/api/intro/complete', { method: 'POST', token: tB, body: { ...profile, enName: 'Test B', shareConsent: false } });
+ok((await call('/api/nickname/check', { method: 'POST', token: tB, body: { nickname: profile.nickname } })).status === 409, '填表時就能檢查暱稱是否重複');
+ok((await call('/api/nickname/check', { method: 'POST', token: tA, body: { nickname: profile.nickname } })).status === 200, '沿用自己的暱稱不算重複');
+ok((await call('/api/intro/complete', { method: 'POST', token: tB, body: { ...profile, enName: 'Test B', shareConsent: false } })).status === 409, '暱稱不能跟其他團員重複');
+await call('/api/intro/complete', { method: 'POST', token: tB, body: { ...profile, nickname: profile.nickname + 'B', enName: 'Test B', shareConsent: false } });
 ok((await call('/api/character/head', { method: 'PUT', token: tB, raw: PNG, type: 'image/png' })).status === 403, '沒同意分享就不能上傳頭部圖');
 const roster = (await call('/api/roster', { token: tB })).data.travelers;
 const rA = roster.find(t => t.id === A.id), rB = roster.find(t => t.id === B.id);
@@ -88,7 +93,7 @@ console.log('退團');
 ok((await call('/api/leave', { method: 'POST', token: tA3, body: { confirmName: '錯的名字' } })).status === 400, '名稱不符不能退團');
 await call('/api/character', { method: 'PUT', token: tA3, body: profile });
 await call('/api/character/head', { method: 'PUT', token: tA3, raw: PNG, type: 'image/png' });
-ok((await call('/api/leave', { method: 'POST', token: tA3, body: { confirmName: `甲${tag}` } })).status === 200, '輸入正確名稱即可退團');
+ok((await call('/api/leave', { method: 'POST', token: tA3, body: { confirmName: profile.nickname } })).status === 200, '輸入自己的暱稱即可退團');
 ok((await call('/api/me', { token: tA3 })).status === 401, '退團後登入立即失效');
 ok((await call('/api/login', { method: 'POST', body: { key: re.key } })).status === 401, '退團後憑證無法再使用');
 ok((await call(`/api/heads/${A.id}`, { token: tB })).status === 404, '退團後頭部圖已刪除');
