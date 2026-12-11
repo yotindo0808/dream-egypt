@@ -1,9 +1,13 @@
-# 夢到我在埃及
+# Project 0120
+
+> 開發代號 Project 0120（2026-12-11 起）。原作品名稱「夢到我在埃及」不再視為正式名稱；repo 名稱與網址維持 `dream-egypt`。
 
 結合實體機票與互動網頁的 2027 新年禮物，正式出發日期為 2027 年 1 月 20 日：掃描機票上的 QR Code，走完一趟虛構的埃及入境審查，最後拿到一張穿著團服、站在金字塔前的旅行紀念照。
 
 - 完整規格：[PROJECT.md](PROJECT.md)
-- 素材規格：[DESIGN.md](DESIGN.md)
+- 人物系統規格：[AVATAR_SPEC.md](AVATAR_SPEC.md)
+- 場景與共通素材規格：[DESIGN.md](DESIGN.md)
+- v3.0 整體規劃：[V3_PLAN.md](V3_PLAN.md)
 - 進度與交接：[TASKS.md](TASKS.md)
 
 ## 在電腦上執行
