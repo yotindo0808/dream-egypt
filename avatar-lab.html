@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>人物系統測試頁</title>
+<style>
+  body { font-family: "Noto Sans TC", "Microsoft JhengHei", sans-serif; margin: 0; background: #f4ead7; color: #182822; }
+  header { padding: 12px 16px; background: #182822; color: #f4ead7; }
+  main { display: grid; grid-template-columns: 260px 1fr; gap: 16px; padding: 16px; }
+  label { display: block; margin: 10px 0 4px; font-weight: 600; }
+  select, input, button { font: inherit; width: 100%; }
+  button { margin-top: 14px; padding: 8px; }
+  #out canvas { max-width: 100%; max-height: 80vh; background: repeating-conic-gradient(#ddd 0 25%, #fff 0 50%) 0 0 / 20px 20px; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>人物系統測試頁（開發用，未連到正式網站）｜分件為暫代素材，規格見 AVATAR_SPEC.md</header>
+<main>
+  <form id="f">
+    <label>體型</label><select name="body"></select>
+    <label>身高：<span id="hv"></span> 公分</label><input name="heightCm" type="range" min="140" max="200" value="165">
+    <label>姿勢</label><select name="pose"></select>
+    <label>下身</label><select name="bottom"></select>
+    <label>鞋子</label><select name="shoes"></select>
+    <button type="button" id="lineup">身高比較：150／170／190 公分</button>
+    <button type="button" id="group">10 人團體合照</button>
+  </form>
+  <div id="out"></div>
+</main>
+<script type="module">
+import { AVATAR } from './js/avatar-config.js';
+import { renderAvatar } from './js/avatar.js';
+import { renderGroup } from './js/group.js';
+import { loadImage } from './js/compose.js';
+
+const f = document.getElementById('f'), out = document.getElementById('out');
+for (const [k, dict] of [['body', Object.fromEntries(Object.entries(AVATAR.bodies).map(([id, b]) => [id, b.label]))],
+  ['pose', AVATAR.poses], ['bottom', AVATAR.bottoms], ['shoes', AVATAR.shoes]]) {
+  f[k].innerHTML = Object.entries(dict).map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+}
+
+// 暫代頭像：800 × 1000，下巴 (400, 820)、臉寬 340，與真人頭像規格相同
+function fakeHead(skin, hair) {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 1000;
+  const x = c.getContext('2d');
+  x.fillStyle = `rgb(${skin})`; x.fillRect(370, 780, 60, 100);
+  x.fillStyle = hair; x.beginPath(); x.ellipse(400, 560, 215, 250, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = `rgb(${skin})`; x.beginPath(); x.ellipse(400, 620, 170, 205, 0, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#222'; x.beginPath(); x.arc(340, 590, 12, 0, 7); x.arc(460, 590, 12, 0, 7); x.fill();
+  x.strokeStyle = '#8a3b2b'; x.lineWidth = 8; x.beginPath(); x.arc(400, 690, 40, 0.2, Math.PI - 0.2); x.stroke();
+  return c;
+}
+const SKINS = ['236,200,170', '224,180,150', '200,150,115', '170,120,90', '245,210,185'];
+const HAIRS = ['#1b1410', '#3a2618', '#5b3a22', '#222', '#6b6b6b'];
+const myHead = fakeHead(SKINS[1], HAIRS[0]);
+const current = () => ({ body: f.body.value, heightCm: +f.heightCm.value, pose: f.pose.value, bottom: f.bottom.value, shoes: f.shoes.value });
+
+async function single() {
+  document.getElementById('hv').textContent = f.heightCm.value;
+  const fig = await renderAvatar(current(), myHead, 0.4);
+  out.replaceChildren(fig.canvas);
+}
+f.addEventListener('input', single);
+
+document.getElementById('lineup').onclick = async () => {
+  const k = 0.3, figs = await Promise.all([150, 170, 190].map(h => renderAvatar({ ...current(), heightCm: h }, myHead, k)));
+  const c = document.createElement('canvas');
+  c.width = figs.reduce((s, g) => s + g.canvas.width, 0) + 40; c.height = Math.max(...figs.map(g => g.canvas.height)) + 20;
+  const x = c.getContext('2d'); let px = 20;
+  x.strokeStyle = 'rgba(0,0,0,.25)';
+  for (const g of figs) { x.drawImage(g.canvas, px, c.height - 10 - g.foot.y); px += g.canvas.width; }
+  x.beginPath(); x.moveTo(0, c.height - 10); x.lineTo(c.width, c.height - 10); x.stroke();
+  out.replaceChildren(c);
+};
+
+document.getElementById('group').onclick = async () => {
+  const bodies = Object.keys(AVATAR.bodies), bottoms = Object.keys(AVATAR.bottoms), shoes = Object.keys(AVATAR.shoes);
+  const heights = [152, 158, 161, 165, 168, 171, 174, 178, 183, 188];
+  const people = heights.map((h, i) => ({
+    id: 'p' + i,
+    avatar: { body: bodies[i % bodies.length], heightCm: h, pose: i === 4 ? 'wave' : 'stand', bottom: bottoms[i % bottoms.length], shoes: shoes[i % shoes.length] },
+    head: fakeHead(SKINS[i % SKINS.length], HAIRS[(i * 3) % HAIRS.length])
+  }));
+  const bg = await loadImage('assets/scenes/scene_giza_bg_v1.svg');
+  const scene = { w: 1440, h: 1920, groundY: 1780, refPx: 760, rowGap: 150, margin: 60 };
+  const t0 = performance.now();
+  const { canvas } = await renderGroup(people, scene, bg);
+  console.log('團體照合成時間', Math.round(performance.now() - t0), 'ms');
+  out.replaceChildren(canvas);
+};
+
+single();
+</script>
+</body>
+</html>
