@@ -17,7 +17,10 @@ export const AVATAR = {
   // 體型：logo 為 Logo 中心與寬度（交件後由 Claude 量測更新）
   bodies: {
     'f-std': { label: '女・標準', gender: 'female', logo: { x: 466, y: 735, w: 56 } },
-    'm-std': { label: '男・標準', gender: 'male', logo: { x: 470, y: 735, w: 60 } }
+    'm-std': { label: '男・標準', gender: 'male', logo: { x: 470, y: 735, w: 60 } },
+    // ChatGPT 第一批打樣（12/18）：完整身體，已校正到 800 × 2000（領口 (400, 600)、腳底 y 1960）。只供測試頁比較畫風
+    'f-p0': { label: '女・打樣 P0（測試）', gender: 'female', dev: true,
+      template: 'assets/avatar/p0/av_pose_f-std_stand-jeans_p0-v1_fit.png', logo: { x: 487, y: 762, w: 72 } }
     // 'f-slim'、'f-broad'、'm-slim'、'm-broad'：P0 通過後再加入
   },
   poses: { stand: '站立', wave: '揮手' },

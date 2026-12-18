@@ -4,7 +4,7 @@
 import { renderAvatar } from './avatar.js';
 
 const ROW_SCALE = 0.9;      // 每往後一排縮小的比例
-const SPACING = 300;        // 170 公分人物在 k = 1 時的左右間距（素材像素）
+const SPACING = 300;        // 預設左右間距（素材像素，k = 1）；身體較寬的素材可用 scene.spacing 調整
 
 // 1–4 人一排、5–9 人兩排、10 人以上每排最多 5–6 人
 export function rowCount(n) {
@@ -43,12 +43,13 @@ export function layoutGroup(people, scene) {
   const widest = Math.max(...rows.map(r => r.length));
   const usable = scene.w - scene.margin * 2;
   const kByHeight = scene.refPx / 1800;
-  const kByWidth = usable / (widest * SPACING);
+  const spacing = scene.spacing || SPACING;
+  const kByWidth = usable / (widest * spacing);
   const k = Math.min(kByHeight, kByWidth);
   const spots = [];
   rows.forEach((row, r) => {
     const rk = k * Math.pow(ROW_SCALE, r);
-    const gap = SPACING * rk;
+    const gap = spacing * rk;
     const y = scene.groundY - r * scene.rowGap;
     const x0 = scene.w / 2 - (gap * (row.length - 1)) / 2 + (r % 2 ? gap / 2 * (row.length < widest ? 0 : 1) : 0);
     row.forEach((p, j) => spots.push({ person: p, row: r, k: rk, x: x0 + j * gap, y }));

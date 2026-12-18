@@ -89,6 +89,9 @@ const file = name => AVATAR.dir + name;
 // 依角色設定列出要疊的圖層（由下往上）
 export function layerList(av) {
   const b = av.body, p = av.pose;
+  const tpl = AVATAR.bodies[b].template;
+  // 完整身體模板（打樣或特殊姿勢）：整張身體一層，再貼 Logo 與頭像
+  if (tpl) return [{ id: 'template', src: tpl }, { id: 'logo' }, { id: 'head' }];
   return [
     { id: 'legs', src: file(`av_legs_${b}_stand_v1.png`), skin: true },
     { id: 'shoes', src: file(`av_shoes_all_${av.shoes}_v1.png`) },
