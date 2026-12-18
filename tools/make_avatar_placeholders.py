@@ -106,7 +106,9 @@ def make_shared():
         for fx in (360, 440):
             d.rounded_rectangle([fx - 34, 1890, fx + 40, 1962], 20, fill=col, outline=LINE, width=3)
         save(img, f'av_shoes_all_{name}_v1.png')
-    # Logo 暫代：白色苦瓜輪廓示意（正式版以使用者提供的原稿取代）
+    # Logo 暫代：只在正式 Logo 不存在時才產生（12/18 起已有正式 Logo）
+    if (OUT / 'av_logo_bittermelon_v1.png').exists():
+        return
     img = Image.new('RGBA', (512, 512), (0, 0, 0, 0))
     d = ImageDraw.Draw(img)
     d.ellipse([176, 60, 336, 452], fill=(250, 248, 240, 255))
